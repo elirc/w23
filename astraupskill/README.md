@@ -1,0 +1,7 @@
+# Orientation
+
+The reviewed ticket service already has tenant-scoped lookup, permission checks, legal transition validation, no-op detection, and a transaction for source and search side effects. This staged improvement adds a dependency-free fault-injection lab rather than changing production code. It executes the actual service through a VM loader and covers tenant scope, actual lifecycle refusal, empty update, success, permission refusal and sync/audit failures. The chapters map the path, explain boundaries, show the review decision, trace calls, provide practice and answers, and state native database limits.
+
+The improvement is in the learning and verification surface: a reader can inject failures and inspect the real service's behavior without installing the native database stack. The expanded lab runs six named cases, including the successful workflow and permission refusal. It loads the actual status policy and error classes instead of copying their rules. For example, OPEN to CLOSED is legal in this project, whereas OPEN to RESOLVED is not. That distinction was missed by the first draft's policy double and corrected during review.
+
+Start with [ticketService.ts](../src/services/ticketService.ts), compare [ticket-status.ts](../src/lib/search/ticket-status.ts), then run [the lab](../tests/runtime-ticket-boundary-lab.test.mjs). Treat the preserved production path as a case study, not a claim that every possible race or downstream indexing failure is solved.
