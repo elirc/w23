@@ -1,11 +1,43 @@
 # Verification
 
-Executed `node --experimental-vm-modules --test tests/runtime-ticket-boundary-lab.test.mjs`; 6/6 passed. The actual updateTicketStatus service was executed for tenant mismatch, illegal transition, repository no-op, and sync failure. The lab uses explicit doubles and checks calls and error identity. No production fix was warranted in the reviewed path. Native Drizzle, PostgreSQL rollback, HTTP routes, and auth middleware were not executed.
+## What was executed (historical record)
 
-The accepted expanded result is six passing runtime cases captured as crud-b04-astra-runtime. It executes the real ticket service, transition policy and error classes; explicit adapters provide permission, schemas, document builder, repositories and transaction callback. Tests assert tenant/actor arguments, shared executor identity, success order, negative side effects and original error propagation.
+One command, recorded in [evidence/results.json](evidence/results.json):
 
-The earlier four-case draft used a substituted lifecycle rule and is not the accepted contract evidence. The revised illegal-transition case uses OPEN to RESOLVED, which the actual policy rejects. No source snapshot is required for production code because no production file changed. The added test and helper plus these chapters are the improvement. A green run does not establish real authorization, SQL predicates, worker execution, durable rollback or concurrency safety.
+```
+node --experimental-vm-modules --test tests/runtime-ticket-boundary-lab.test.mjs
+```
 
-## Astra execution evidence
+Recorded result: `"passed": true`, `"executedTests": 6`, `"exitCode": 0`, 7.9 s, run on
+2026-09-22 in a staging copy of the project (the `cwd` field is a staging directory, not this
+clone). The log the JSON names (`crud-b04-astra-runtime.log`) is not committed; only the JSON is.
+Nothing was re-run while this documentation was refined.
 
-The captured focused production-source suite executed 6 tests: all passed, zero failed and zero skipped. Read the [captured output](evidence/crud-b04-astra-runtime.log) and [exact command and limits](evidence/results.json). Earlier check records remain preserved in the workspace.
+## What the six cases execute
+
+The real `updateTicketStatus` from `src/services/ticketService.ts`, the real transition table
+(`src/lib/search/ticket-status.ts`) and the real error classes (`src/lib/http/errors.ts`). Explicit
+adapters replace the database client, schema, permission check, schemas, document builder and five
+repositories (`tests/runtime-ticket-boundary-lab.test.mjs:19-33`). The cases are tabulated in 04.
+
+An earlier four-case draft substituted its own lifecycle rule and is not accepted evidence; the
+accepted lab uses OPEN -> RESOLVED, which the real table rejects.
+
+## Limits (from results.json, still accurate)
+
+- No production source was changed.
+- Native Drizzle/PostgreSQL, HTTP, the real authorization policy, the indexing worker and
+  transaction rollback were not executed. The empty update result is simulated, not proof of
+  concurrent-mutation safety.
+
+## Not executed for this documentation pass
+
+The four Vitest files (`npm test`), the seed, the app, and every finding in 06. Those findings come
+from reading the code.
+
+## How to reproduce
+
+From the repo root on a Node version whose `node:module` exports `stripTypeScriptTypes`, run the
+command above; it needs no installed packages.
+**Check:** six passing tests. If a case fails on `assert.equal(client, tx)`, a service call has lost
+its transaction argument.

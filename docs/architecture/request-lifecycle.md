@@ -1,9 +1,9 @@
 # Request Lifecycle
 
 Request: Create a ticket and queue incremental indexing
-1. `src/app/api/tickets/route.ts` — `POST()` parses JSON with `createTicketSchema.parse()`
-2. `src/lib/http/with-route-context.ts` — `withRouteContext()` resolves auth and wraps error handling
-3. `src/lib/auth/session.ts` — `buildRequestContext()` and `resolveSessionFromRequest()` verify membership
+1. `src/app/api/tickets/route.ts:22-29` — `POST()` immediately calls `withRouteContext()`
+2. `src/lib/http/with-route-context.ts:15-18` — resolves auth first, then runs the handler inside a `try` that maps errors
+3. `src/lib/auth/session.ts` — `buildRequestContext()` and `resolveSessionFromRequest()` verify membership; only after this does the handler parse JSON with `createTicketSchema.parse()` (`src/app/api/tickets/route.ts:24`)
 4. `src/services/ticketService.ts` — `createTicket()` checks `ticket:create` permission and starts a transaction
 5. `src/repositories/ticketRepository.ts` — `createTicketRecord()` inserts the source-of-truth ticket row
 6. `src/lib/search/document-builder.ts` — `buildTicketSearchDocument()` shapes the denormalized index payload
@@ -34,8 +34,8 @@ Request: Queue a safe rebuild
 8. Returns `202` with the queued job
 
 Request: Reject a viewer trying to create a ticket
-1. `src/app/api/tickets/route.ts` — `POST()` parses request JSON
-2. `src/lib/http/with-route-context.ts` — auth context is built successfully
+1. `src/app/api/tickets/route.ts` — `POST()` enters `withRouteContext()`
+2. `src/lib/http/with-route-context.ts` — auth context is built successfully, then the handler parses the JSON body (permission is checked in the service, so validation runs before the role check on this route)
 3. `src/services/ticketService.ts` — `createTicket()` calls `requirePermission(context, "ticket:create")`
 4. `src/lib/permissions/roles.ts` — `requirePermission()` throws `ForbiddenError` because `VIEWER` is below `AGENT`
 5. `src/lib/http/responses.ts` — `handleRouteError()` maps the exception to JSON

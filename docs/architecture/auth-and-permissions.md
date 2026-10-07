@@ -34,5 +34,7 @@ Tenant isolation is first-class:
 Why this matters:
 
 - A junior implementation often trusts a tenant header after authenticating the user once. This code does not. Membership is verified in `src/repositories/membershipRepository.ts` on every request.
+- What it does not do is authenticate the user. `resolveSessionFromRequest()` takes the user id straight from the `x-demo-user-id` header (`src/lib/auth/session.ts:18`), and the browser client sends the seeded OWNER's ids by default (`src/lib/http/client.ts:7-10`, `src/db/seed.ts:19-20`). Any caller who knows a user id and a tenant id that form a membership acts as that user. Replace the header with a server-verified credential before treating this as real auth.
+- `indexing-job:run` requires OWNER of the caller's tenant, but `runPendingIndexingJobs()` loads queued jobs for every tenant (`src/repositories/indexingJobRepository.ts:61-68`), so the permission check is tenant-scoped while the work is not.
 - A mid-level engineer should notice the same tenant boundary is enforced twice: once in auth context creation and again in repository conditions.
 - A senior engineer worries about the missing filter that shows up six months later. That is why every tenant-owned repository function contains an inline comment next to its `tenantId` predicate.

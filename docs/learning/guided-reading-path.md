@@ -33,8 +33,8 @@
 ## Step 6 — src/repositories/ticketRepository.ts
 **Why read this:** It shows what a tenant-aware repository actually looks like.
 **What to look for:** Every method scopes by `tenantId`, and workflow legality is intentionally absent here.
-**What to trace:** Called by `src/services/ticketService.ts` and `src/services/indexingJobRunner.ts`.
-**What a junior would likely miss:** The repository should not decide if a status change is valid; it only persists data.
+**What to trace:** Called by `src/services/ticketService.ts`; `src/services/indexingJobRunner.ts` reaches it indirectly through `listTicketSearchSnapshot()` in the ticket service.
+**What a junior would likely miss:** The repository should not decide if a status change is valid; it only persists data. Because `updateTicketStatusRecord()` does not include the expected current status in its `WHERE` (lines 93-99), two concurrent legal transitions can still compose into an illegal one; see `astraupskill/02-CONCEPTS.md`.
 
 ## Step 7 — src/lib/search/document-builder.ts
 **Why read this:** This file is the boundary between source data and the denormalized read model.
@@ -59,6 +59,7 @@
 **What to look for:** The difference between `runIncrementalJob()` and `runRebuildJob()`.
 **What to trace:** Called by `src/app/api/indexing-jobs/run-pending/route.ts`; calls job repositories, search state repositories, source snapshots, and search-document writes.
 **What a junior would likely miss:** Incremental sync and rebuild sync solve different problems and should not be fused into one opaque path.
+**Known gaps to spot:** the comment at line 38 says marking a job RUNNING prevents duplicate execution, but `markIndexingJobRunning()` updates by id only (`src/repositories/indexingJobRepository.ts:70-81`), so two runners can claim the same job; `runIncrementalJob()` upserts a whole batch in one statement (line 91), which PostgreSQL rejects if two events in the batch target the same entity; and `listQueuedIndexingJobs()` is not tenant-filtered.
 
 ## Step 11 — src/repositories/searchDocumentRepository.ts
 **Why read this:** This is where the read model becomes a queryable search system.

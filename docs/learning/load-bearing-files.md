@@ -41,6 +41,7 @@
 - What it calls: `src/repositories/indexingJobRepository.ts`, `src/repositories/searchSyncEventRepository.ts`, `src/repositories/searchDocumentRepository.ts`, `src/repositories/tenantSearchStateRepository.ts`, `src/services/ticketService.ts`, and `src/services/directoryUserService.ts`.
 - What would break or become insecure if this file were wrong: Jobs could duplicate work, rebuild cutovers could become unsafe, and stale reads could persist indefinitely.
 - What a junior engineer would likely miswrite here: They would treat rebuilds like incremental jobs and overwrite the live generation instead of building a new one.
+- What it currently gets wrong: job claiming is not atomic (no status predicate on the RUNNING update), and none of the incremental steps (lines 67-96) share a transaction, so the upsert, the ack and the cursor move can be separated by a crash. Re-upserting is harmless; a batch with two events for one entity is not.
 
 ## src/repositories/tenantSearchStateRepository.ts
 - What it does: Tracks active generation, rebuilding generation, freshness markers, and the incremental cursor.

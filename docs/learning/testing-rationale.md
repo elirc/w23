@@ -27,3 +27,10 @@ This test matters because a lot of multi-tenant leaks happen in the seam between
 The production bug it catches: dropping tenant context at the service boundary and returning another tenant’s indexed documents.
 
 A more complete production suite would add real database integration tests covering `src/repositories/searchDocumentRepository.ts`, plus end-to-end API tests for `/api/search` with two seeded tenants.
+
+## `tests/runtime-ticket-boundary-lab.test.mjs` — six fault-injection cases
+Added later and run with Node's test runner rather than Vitest (`node --experimental-vm-modules --test tests/runtime-ticket-boundary-lab.test.mjs`). It loads the real `updateTicketStatus()`, the real transition table and the real error classes, stubs the database and repositories, and records a call ledger. It covers foreign-tenant absence, OPEN -> RESOLVED refusal, an empty update result, full success with the shared transaction handle, permission refusal before the transaction, and sync/audit failures that preserve error identity. It does not prove rollback or anything about SQL.
+
+## Risks in the Vitest files and gaps in the suite
+- `tests/ticket-service.auth.test.ts` and `tests/ticket-status.transition.test.ts` reference top-level `const` mocks inside `vi.mock` factories; Vitest hoists `vi.mock`, and its documented pattern for this is `vi.hoisted`. These were not run during the documentation pass.
+- Nothing tests `src/services/indexingJobRunner.ts`, `src/lib/auth/session.ts`, or concurrent writers.
